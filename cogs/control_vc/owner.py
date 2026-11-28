@@ -1,4 +1,5 @@
 import logging
+from cogs.control_vc.member_actions.room_bans import is_blocked_from_room
 from config.i18n import t
 from cogs.manage_vcs.owner_role import remove_owner_role, give_owner_role
 from cogs.manage_vcs.owner_prefix import remove_owner_prefix, give_owner_prefix
@@ -14,6 +15,9 @@ async def claim_or_verify_owner(bot, channel, member):
             f"in guild '{channel.guild.name}'."
         )
         return False, t("control.not_connected", lang, mention=member.mention)
+
+    if is_blocked_from_room(bot, member, channel):
+        return False, t("room_ban.blocked", lang)
 
     connected_user_ids = [member.id for member in channel.members]
     owner_id = bot.repos.temp_channels.get_info(channel.id).owner_id

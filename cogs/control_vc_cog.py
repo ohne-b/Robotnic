@@ -1,12 +1,48 @@
 import discord
 from discord.ext import commands
 from cogs.control_vc.member_actions import context_menus
-from config.i18n import t, context_menu_kwargs
+from cogs.control_vc.member_actions.room_bans import enforce_room_ban
+from config.i18n import t, command_kwargs, context_menu_kwargs
 
 
 class Control_Vc_cog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
+
+    room_ban = discord.SlashCommandGroup(
+        **command_kwargs("commands.room_ban"),
+        default_member_permissions=discord.Permissions(administrator=True),
+        contexts={discord.InteractionContextType.guild},
+    )
+
+    @room_ban.command(**command_kwargs("commands.room_ban.add"))
+    async def add_room_ban(self, ctx: discord.ApplicationContext, member: discord.Member):
+        lang = self.bot.repos.guild_settings.get_language(ctx.guild_id)
+        if not ctx.guild or not ctx.author.guild_permissions.administrator:
+            await ctx.respond(t("room_ban.admin_only", lang), ephemeral=True)
+            return
+        if member.bot or member.guild_permissions.administrator:
+            await ctx.respond(t("room_ban.invalid_target", lang), ephemeral=True)
+            return
+
+        await ctx.defer(ephemeral=True)
+        self.bot.repos.temp_room_bans.add(ctx.guild_id, member.id)
+        key = "room_ban.added"
+        if member.voice and member.voice.channel:
+            if not await enforce_room_ban(self.bot, member, member.voice.channel):
+                key = "room_ban.disconnect_failed"
+        await ctx.respond(t(key, lang, mention=member.mention), ephemeral=True)
+
+    @room_ban.command(**command_kwargs("commands.room_ban.remove"))
+    async def remove_room_ban(self, ctx: discord.ApplicationContext, member: discord.Member):
+        lang = self.bot.repos.guild_settings.get_language(ctx.guild_id)
+        if not ctx.guild or not ctx.author.guild_permissions.administrator:
+            await ctx.respond(t("room_ban.admin_only", lang), ephemeral=True)
+            return
+
+        removed = self.bot.repos.temp_room_bans.remove(ctx.guild_id, member.id)
+        key = "room_ban.removed" if removed else "room_ban.not_banned"
+        await ctx.respond(t(key, lang, mention=member.mention), ephemeral=True)
 
     # RIGHT CLICK USER -> APPS -> BAN USER
     @discord.user_command(**context_menu_kwargs("commands.ban_user"))

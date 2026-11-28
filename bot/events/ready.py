@@ -2,12 +2,14 @@ import logging
 from config.i18n import t
 from bot.discord_audit import BotLogService, GuildLogService
 from bot.tasks import background
+from cogs.control_vc.member_actions.room_bans import enforce_existing_room_bans
 from cogs.control_vc.views.control_view import refresh_control_messages
 
 logger = logging.getLogger(__name__)
 
 
 async def on_ready(bot):
+    await enforce_existing_room_bans(bot)
     if bot.ready:
         await bot.BotLogService.send("reconnect", t("bot_log.reconnected"))
         return

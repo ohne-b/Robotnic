@@ -64,6 +64,10 @@ class Database:
                 "replace_text": "TEXT",
                 "role_id": "INTEGER",
             },
+            "temp_room_bans": {
+                "guild_id": "INTEGER",
+                "user_id": "INTEGER",
+            },
         }
 
         for table_name, columns in tables.items():
@@ -85,6 +89,10 @@ class Database:
                         f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_type}"
                     )
 
+        self.cursor.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS temp_room_bans_guild_user
+            ON temp_room_bans (guild_id, user_id)
+        """)
         self.connection.commit()
 
     def close(self):

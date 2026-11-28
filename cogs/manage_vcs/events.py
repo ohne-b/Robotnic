@@ -1,4 +1,5 @@
 import logging
+from cogs.control_vc.member_actions.room_bans import enforce_room_ban
 from cogs.control_vc.member_actions.handler.mute_deafen import (
     note_external_server_mute,
     sync_sanctions_for_voice_state,
@@ -20,6 +21,7 @@ async def handle_voice_state_update(bot, member, before, after):
     await sync_sanctions_for_voice_state(bot, member, before, after)
 
     if after.channel:  # If a user joined a channel
+        await enforce_room_ban(bot, member, after.channel)
         creator_channel_ids = bot.repos.creator_channels.get_ids()
         if after.channel.id in creator_channel_ids:  # Filter to creator channels
             logger.debug(f"Routing {member} to create_on_join for creator channel {after.channel.id} in guild '{member.guild.name}'")

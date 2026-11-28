@@ -2,6 +2,7 @@ from database.repos.creator_channels import CreatorChannelsRepository
 from database.repos.guild_settings import GuildSettingsRepository
 from database.repos.placeholders import PlaceholdersRepository
 from database.repos.temp_channels import TempChannelsRepository
+from database.repos.temp_room_bans import TempRoomBansRepository
 from database.repos.user_notifications import UserNotificationsRepository
 from database.repos.voice_sanctions import VoiceSanctionsRepository
 
@@ -11,6 +12,7 @@ class Repositories:
         self.guild_settings = GuildSettingsRepository(database, self)
         self.creator_channels = CreatorChannelsRepository(database, self)
         self.temp_channels = TempChannelsRepository(database, self)
+        self.temp_room_bans = TempRoomBansRepository(database, self)
         self.user_notifications = UserNotificationsRepository(database, self)
         self.voice_sanctions = VoiceSanctionsRepository(database, self)
         self.placeholders = PlaceholdersRepository(database, self)

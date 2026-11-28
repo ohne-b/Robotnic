@@ -297,8 +297,8 @@ async def create_on_join(member, before, after, bot):
     # 2. Get category & overwrites, both depend on settings
     # 3. Collate overwrites
     # 4. Check all permissions; notify and stop if anything is missing
-    # 5. Create channel & move user
-    # 6. Add channel to DB
+    # 5. Create channel & add it to the DB
+    # 6. Move user
     # 7. Rename and send control message (slow; user is already in the channel)
     # 8. Send DM to Owner
     # 9. Give Owner set guild Owner Role
@@ -340,19 +340,20 @@ async def create_on_join(member, before, after, bot):
         )
         return
 
-    #  ========== 5. Create channel & move user ==========
+    #  ========== 5. Create and register channel ==========
     new_temp_channel = await _create_temp_voice_channel(
         creator_channel, category, overwrites, member, guild_name, lang
     )
     if new_temp_channel is None:
         return
-    if not await _move_member_to_temp_channel(member, new_temp_channel, guild_name):
-        return
-
-    #  ========== 6. Add channel to DB ==========
     count = _next_temp_channel_count(bot, creator_channel.id, new_temp_channel.id, guild_name)
     bot.repos.temp_channels.add(new_temp_channel.guild.id, new_temp_channel.id, creator_channel.id, member.id, 0, count, False)
     logger.debug(f"Registered temp channel {new_temp_channel.id} in database for owner {member.id} in guild '{guild_name}'")
+
+    #  ========== 6. Move user ==========
+    if not await _move_member_to_temp_channel(member, new_temp_channel, guild_name):
+        bot.repos.temp_channels.remove(new_temp_channel.id)
+        return
 
     #  ========== 7. Rename and send control message (slow; user is already in the channel) ==========
     channel_name = create_temp_channel_name(bot, new_temp_channel, db_creator_channel_info=db_info)

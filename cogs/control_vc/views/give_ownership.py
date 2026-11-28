@@ -1,4 +1,5 @@
 import discord
+from cogs.control_vc.member_actions.room_bans import enforce_room_ban, is_room_banned
 from cogs.manage_vcs.owner_role import give_owner_role, remove_owner_role
 from cogs.manage_vcs.owner_prefix import give_owner_prefix, remove_owner_prefix
 from cogs.manage_vcs.update_name import update_channel_name_and_control_msg
@@ -31,7 +32,7 @@ class GiveOwnershipView(discord.ui.View):
                     )
                 )
                 for member in channel.members:
-                    if member.id == owner_id:
+                    if member.id == owner_id or is_room_banned(self.bot, member):
                         continue
                     options.append(
                         discord.SelectOption(
@@ -58,6 +59,7 @@ class GiveOwnershipView(discord.ui.View):
                     await interaction.response.send_message(embed=embed, ephemeral=True, delete_after=20)
 
                     self.bot.repos.temp_channels.set_owner_id(self.channel.id, None)
+                    await enforce_room_ban(self.bot, interaction.user, self.channel)
                     await remove_owner_role(self.bot, interaction.user)
                     await remove_owner_prefix(self.bot, interaction.user)
 
@@ -67,12 +69,16 @@ class GiveOwnershipView(discord.ui.View):
                     selected_member = interaction.guild.get_member(int(self.values[0]))
 
                 if selected_member:
+                    if is_room_banned(self.bot, selected_member):
+                        await interaction.response.send_message(t("room_ban.transfer_blocked", lang), ephemeral=True)
+                        return
                     await self.channel.set_permissions(
                         selected_member,
                         **owner_perms
                     )
 
                     self.bot.repos.temp_channels.set_owner_id(self.channel.id, selected_member.id)
+                    await enforce_room_ban(self.bot, interaction.user, self.channel)
                     await give_owner_role(self.bot, selected_member)
                     await give_owner_prefix(self.bot, selected_member)
                     await remove_owner_role(self.bot, interaction.user)
